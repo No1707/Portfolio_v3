@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowDown, ArrowRight } from "@phosphor-icons/react";
 import { t, type Locale } from "@/lib/i18n";
 import { ui } from "@/content/ui";
 import { profile } from "@/content/site";
-import { HEADER_RIPPLES_ID, Ripples, useXrayBoxes, XrayBoxes, type Ripple } from "./Xray";
+import { Ripples, useXrayBoxes, XrayBoxes, type Ripple } from "./Xray";
 
 const GLOW_UP = 16;
 const GLOW_DOWN = 12;
@@ -48,7 +47,6 @@ export function Hero({ locale }: { locale: Locale }) {
         const box = host === hero ? heroBox : host.getBoundingClientRect();
         host.style.setProperty("--mx", `${x - box.left}px`);
         host.style.setProperty("--my", `${y - box.top}px`);
-        host.style.setProperty("--gy", `${heroBox.top - box.top}px`);
       });
 
     const leave = () => {
@@ -100,11 +98,9 @@ export function Hero({ locale }: { locale: Locale }) {
       place(heroBox, event.clientX, event.clientY);
       setAll("xray", "expanded");
       if (reduceMotion) return;
-      const header = document.getElementById(HEADER_RIPPLES_ID)?.getBoundingClientRect();
       const x = event.clientX - heroBox.left;
       const y = event.clientY - heroBox.top;
-      const hy = header ? event.clientY - header.top : y;
-      setRipples((list) => [...list.slice(-3), { id: ++rippleId.current, x, y, hy }]);
+      setRipples((list) => [...list.slice(-3), { id: ++rippleId.current, x, y }]);
     };
 
     const onUp = () => setAll("xray", "idle");
@@ -128,8 +124,6 @@ export function Hero({ locale }: { locale: Locale }) {
   const removeRipple = (id: number) =>
     setRipples((list) => list.filter((item) => item.id !== id));
 
-  const headerRipples = ripples.length > 0 ? document.getElementById(HEADER_RIPPLES_ID) : null;
-
   return (
     <section
       id="top"
@@ -137,7 +131,7 @@ export function Hero({ locale }: { locale: Locale }) {
       data-pointer="off"
       data-hover="off"
       data-xray="idle"
-      className="xray-host relative isolate flex min-h-svh items-center overflow-hidden border-b border-line pt-16"
+      className="xray-host relative isolate flex min-h-svh items-center overflow-hidden border-b border-line pt-16 lg:pt-0"
     >
       <div aria-hidden className="grid-backdrop absolute inset-0 -z-10" />
       <div
@@ -238,11 +232,6 @@ export function Hero({ locale }: { locale: Locale }) {
         <XrayBoxes boxes={boxes} />
       </div>
       <div aria-hidden className="xray-ring absolute z-10" />
-      {headerRipples &&
-        createPortal(
-          <Ripples ripples={ripples.map((ripple) => ({ ...ripple, y: ripple.hy }))} />,
-          headerRipples,
-        )}
 
       <motion.a
         {...rise(0.8)}

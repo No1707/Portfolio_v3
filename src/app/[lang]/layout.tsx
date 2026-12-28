@@ -78,7 +78,9 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         </noscript>
       </head>
       <body className="bg-bg text-text">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <div className="lg:pl-60">{children}</div>
+        </ThemeProvider>
         <Analytics />
       </body>
     </html>

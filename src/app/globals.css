@@ -179,7 +179,7 @@ body {
     linear-gradient(to right, var(--grid-line-lit) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line-lit) 1px, transparent 1px);
   background-size: 64px 64px;
-  background-position: 0 var(--gy, 0px);
+  background-position: var(--gx, 0px) var(--gy, 0px);
   mask-image:
     radial-gradient(circle at var(--cx) var(--cy), transparent calc(var(--ripple-r) - 80px), #000 var(--ripple-r), transparent calc(var(--ripple-r) + 2px)),
     radial-gradient(circle at var(--cx) var(--cy), transparent calc(var(--ripple-r) * 0.62 - 50px), rgb(0 0 0 / 0.45) calc(var(--ripple-r) * 0.62), transparent calc(var(--ripple-r) * 0.62 + 2px));
@@ -237,7 +237,7 @@ body {
     linear-gradient(to right, color-mix(in oklab, var(--accent) 16%, transparent) 1px, transparent 1px),
     linear-gradient(to bottom, color-mix(in oklab, var(--accent) 16%, transparent) 1px, transparent 1px);
   background-size: 16px 16px;
-  background-position: 0 var(--gy, 0px);
+  background-position: var(--gx, 0px) var(--gy, 0px);
 }
 
 .xray-ring {

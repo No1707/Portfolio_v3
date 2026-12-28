@@ -2,9 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
-export const HEADER_RIPPLES_ID = "xray-header-ripples";
-
-export type Ripple ={ id: number; x: number; y: number; hy: number };
+export type Ripple = { id: number; x: number; y: number };
 
 type XrayAlign = "start" | "center" | "end";
 
@@ -18,7 +16,6 @@ type XrayBox = {
   h: number;
   align: XrayAlign;
   low: boolean;
-  lower: boolean;
 };
 
 const ALIGN: Record<XrayAlign, { chip: string; code: string }> = {
@@ -88,7 +85,6 @@ export function useXrayBoxes(host: RefObject<HTMLElement | null>) {
               h: Math.round(box.height),
               align: (el.dataset.xrayAlign as XrayAlign | undefined) ?? auto,
               low: box.bottom - origin.top + 20 > origin.height,
-              lower: el.dataset.xrayRow === "2",
             };
           })
           .filter((box) => box.w > 0 && box.h > 0),
@@ -109,9 +105,9 @@ export function useXrayBoxes(host: RefObject<HTMLElement | null>) {
   return { boxes, measure };
 }
 
-export function XrayBoxes({ boxes, compact = false }: { boxes: XrayBox[]; compact?: boolean }) {
+export function XrayBoxes({ boxes }: { boxes: XrayBox[] }) {
   return boxes.map((box, index) => {
-    const previous = compact ? undefined : boxes[index - 1];
+    const previous = boxes[index - 1];
     const top = previous ? previous.y + previous.h : 0;
     const gap = box.y - top;
     const lineX = box.x - 12;
@@ -145,10 +141,8 @@ export function XrayBoxes({ boxes, compact = false }: { boxes: XrayBox[]; compac
           className="absolute rounded-sm border border-dashed border-accent/60"
           style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
         >
-          <div
-            className={`absolute flex items-center gap-2 ${compact ? `top-full ${box.lower ? "mt-[36px]" : "mt-[18px]"}` : "bottom-full mb-1"} ${align.chip}`}
-          >
-            {box.low && !compact && size}
+          <div className={`absolute bottom-full mb-1 flex items-center gap-2 ${align.chip}`}>
+            {box.low && size}
             <span className="rounded-sm bg-accent px-1.5 py-0.5 font-mono text-[10px] leading-none whitespace-nowrap text-accent-contrast">
               {box.tag}
             </span>
@@ -162,7 +156,7 @@ export function XrayBoxes({ boxes, compact = false }: { boxes: XrayBox[]; compac
           >
             <Code source={box.code} />
           </code>
-          {(compact || !box.low) && <div className="absolute top-full right-0 mt-1 flex">{size}</div>}
+          {!box.low && <div className="absolute top-full right-0 mt-1 flex">{size}</div>}
         </div>
       </div>
     );

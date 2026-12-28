@@ -10,7 +10,6 @@ import { Contact } from "./Contact";
 import { Reveal } from "./Reveal";
 import { TechChips } from "./TechChips";
 import { PageCard } from "./PageCard";
-import { ExpertiseVisual } from "./ExpertiseVisual";
 import { buildMenu, menuSectionOf } from "@/content/nav";
 
 function parentCrumb(page: Page, locale: Locale) {
@@ -59,7 +58,6 @@ function jsonLd(page: Page, locale: Locale) {
 
 export function DetailPage({ page, locale }: { page: Page; locale: Locale }) {
   const parent = parentCrumb(page, locale);
-  const visual = page.id === "react" || page.id === "vue" ? page.id : null;
   const kicker = t(ui.detail[page.kind], locale);
 
   return (
@@ -81,7 +79,7 @@ export function DetailPage({ page, locale }: { page: Page; locale: Locale }) {
       />
 
       <main id="main">
-        <section className="relative isolate overflow-hidden border-b border-line pt-16">
+        <section className="relative isolate overflow-hidden border-b border-line pt-16 lg:pt-0">
           <div aria-hidden className="grid-backdrop absolute inset-0 -z-10" />
           <div
             aria-hidden
@@ -114,33 +112,17 @@ export function DetailPage({ page, locale }: { page: Page; locale: Locale }) {
               </ol>
             </nav>
 
-            <div
-              className={
-                visual
-                  ? "lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-center lg:gap-16"
-                  : undefined
-              }
-            >
-              <div>
-                <p className="label mt-12 text-accent">{kicker}</p>
-                <h1 className="mt-5 max-w-4xl text-h1 font-semibold text-balance">
-                  {t(page.title, locale)}
-                </h1>
-                <p className="mt-8 max-w-2xl text-lead text-muted">{t(page.lead, locale)}</p>
+            <p className="label mt-12 text-accent">{kicker}</p>
+            <h1 className="mt-5 max-w-4xl text-h1 font-semibold text-balance">
+              {t(page.title, locale)}
+            </h1>
+            <p className="mt-8 max-w-2xl text-lead text-muted">{t(page.lead, locale)}</p>
 
-                {page.tech && (
-                  <div className="mt-12">
-                    <TechChips items={page.tech} />
-                  </div>
-                )}
+            {page.tech && (
+              <div className="mt-12">
+                <TechChips items={page.tech} />
               </div>
-
-              {visual && (
-                <div className="mt-12 hidden size-80 lg:block">
-                  <ExpertiseVisual variant={visual} />
-                </div>
-              )}
-            </div>
+            )}
           </div>
         </section>
 

@@ -50,7 +50,7 @@ export const services: DetailPage[] = [
         ],
       },
     ],
-    related: ["seo", "vue", "react"],
+    related: ["seo", "hosting", "updates"],
   },
   {
     id: "seo",
@@ -196,7 +196,7 @@ export const services: DetailPage[] = [
         ],
       },
     ],
-    related: ["website", "hosting", "vue"],
+    related: ["website", "hosting", "seo"],
   },
   {
     id: "ads",

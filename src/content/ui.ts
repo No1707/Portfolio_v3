@@ -14,7 +14,6 @@ export const ui = {
   navigation: {
     primary: { en: "Main navigation", fr: "Navigation principale" },
     menu: { en: "Menu", fr: "Menu" },
-    expertise: { en: "{name} expertise", fr: "Expertise {name}" },
   } satisfies Record<string, I18nString>,
 
   sections: {
@@ -24,7 +23,6 @@ export const ui = {
     projects: { en: "Projects", fr: "Projets" },
     stack: { en: "Technologies", fr: "Technologies" },
     contact: { en: "Contact", fr: "Contact" },
-    expertise: { en: "Expertise", fr: "Expertises" },
   } satisfies Record<string, I18nString>,
 
   services: {
@@ -44,7 +42,6 @@ export const ui = {
     home: { en: "Home", fr: "Accueil" },
     breadcrumb: { en: "Breadcrumb", fr: "Fil d'Ariane" },
     service: { en: "Service", fr: "Service" },
-    expertise: { en: "Expertise", fr: "Expertise" },
     related: { en: "See also", fr: "À voir aussi" },
   },
 

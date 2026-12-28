@@ -1,9 +1,8 @@
 import { locales, type I18nString, type Locale } from "@/lib/i18n";
 import type { TechKey } from "./site";
 import { services } from "./services";
-import { expertise } from "./expertise";
 
-export type PageKind = "service" | "expertise";
+export type PageKind = "service";
 
 export interface PageSection {
   title: I18nString;
@@ -24,12 +23,11 @@ export interface DetailPage {
   sections: PageSection[];
   related: string[];
   tech?: TechKey[];
-  keyword?: string;
 }
 
-export { services, expertise };
+export { services };
 
-export const pages: DetailPage[] = [...services, ...expertise];
+export const pages: DetailPage[] = [...services];
 
 export function pageById(id: string) {
   const page = pages.find((item) => item.id === id);

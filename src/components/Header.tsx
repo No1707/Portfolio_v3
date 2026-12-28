@@ -7,9 +7,9 @@ import { ArrowUp, CaretDown, List, X } from "@phosphor-icons/react";
 import { t, type Locale } from "@/lib/i18n";
 import { ui } from "@/content/ui";
 import type { MenuItem, MenuSection } from "@/content/nav";
+import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { LangToggle } from "./LangToggle";
-import { HEADER_RIPPLES_ID, useXrayBoxes, XrayBoxes } from "./Xray";
 
 const SECTIONS = ["about", "services", "projects", "stack", "contact"] as const;
 
@@ -36,10 +36,9 @@ export function Header({
   const [scrolled, setScrolled] = useState(false);
   const [past, setPast] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const host = useRef<HTMLElement>(null);
+  const [expanded, setExpanded] = useState<string[]>(section ? [section] : []);
   const mobileMenu = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
-  const { boxes } = useXrayBoxes(host);
 
   const hrefFor = (id: MenuItem["id"]) => {
     if (id === "home") return home ? "#top" : `/${locale}`;
@@ -48,6 +47,11 @@ export function Header({
 
   const isActive = (id: MenuItem["id"]) =>
     id === "home" ? home && active === null : (home ? active : section) === id;
+
+  const isOpen = (id: string) => expanded.includes(id);
+
+  const toggle = (id: string) =>
+    setExpanded((list) => (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]));
 
   const showTop = active !== null || past;
 
@@ -132,110 +136,141 @@ export function Header({
     };
   }, [menuOpen]);
 
-  return (
-    <header
-      ref={host}
-      data-pointer="off"
-      data-hover="off"
-      data-xray="idle"
-      className="xray-host fixed inset-x-0 top-0 z-50"
+  const resumeLink = (className: string) => (
+    <a
+      href={RESUME}
+      target="_blank"
+      rel="noreferrer noopener"
+      title={t(ui.actions.openResume, locale)}
+      className={className}
     >
-      <div aria-hidden className="bg-bg">
-        <motion.div
-          style={{ scaleX: progress }}
-          className="h-px origin-left bg-accent"
-        />
-      </div>
+      {t(ui.actions.resume, locale)}
+    </a>
+  );
 
-      <div
-        className={`transition-colors duration-300 ${
-          scrolled
-            ? "border-b border-line bg-bg/75 backdrop-blur-xl"
-            : "border-b border-transparent"
-        }`}
-      >
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-          <nav aria-label={t(ui.navigation.primary, locale)} className="hidden md:block">
-            <ul className="flex items-center gap-1">
-              {menu.map((item, index) => {
+  return (
+    <>
+      <aside className="fixed inset-y-0 left-0 z-50 hidden w-60 flex-col border-r border-line bg-bg lg:flex">
+        <div className="flex flex-1 flex-col overflow-y-auto px-5 py-8">
+          <Logo />
+
+          <nav aria-label={t(ui.navigation.primary, locale)} className="mt-10">
+            <ul className="flex flex-col gap-0.5">
+              {menu.map((item) => {
                 const href = hrefFor(item.id);
                 const current = isActive(item.id);
+                const open = isOpen(item.id);
+
                 return (
-                  <li key={item.id} className="group/menu relative">
-                    <a
-                      href={href}
-                      aria-current={current ? "true" : undefined}
-                      data-xray={`<a href="${href}">`}
-                      data-xray-code="{label}"
-                      data-xray-align="center"
-                      data-xray-row={index % 2 ? "2" : undefined}
-                      className={`label relative inline-flex items-center gap-1.5 rounded-full px-3 py-2 transition-colors duration-200 ${
-                        current ? "text-text" : "text-faint hover:text-muted"
-                      }`}
-                    >
-                      {item.label}
-                      {item.children && (
-                        <CaretDown
-                          size={9}
-                          weight="bold"
-                          aria-hidden
-                          className="transition-transform duration-200 group-focus-within/menu:rotate-180 group-hover/menu:rotate-180"
-                        />
-                      )}
+                  <li key={item.id}>
+                    <div className="relative flex items-center">
                       {current && (
                         <motion.span
                           layoutId="nav-active"
                           aria-hidden
-                          className="absolute inset-x-3 -bottom-0.5 h-px bg-accent"
+                          className="absolute inset-y-1.5 left-0 w-px bg-accent"
                           transition={{ type: "spring", stiffness: 380, damping: 32 }}
                         />
                       )}
-                    </a>
+                      <a
+                        href={href}
+                        aria-current={current ? "true" : undefined}
+                        className={`label flex-1 rounded-lg px-3.5 py-2.5 transition-colors duration-200 ${
+                          current ? "text-text" : "text-faint hover:text-muted"
+                        }`}
+                      >
+                        {item.label}
+                      </a>
+                      {item.children && (
+                        <button
+                          type="button"
+                          onClick={() => toggle(item.id)}
+                          aria-expanded={open}
+                          aria-controls={`nav-${item.id}`}
+                          aria-label={item.label}
+                          className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-faint transition-colors duration-200 hover:text-text"
+                        >
+                          <CaretDown
+                            size={10}
+                            weight="bold"
+                            aria-hidden
+                            className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+                          />
+                        </button>
+                      )}
+                    </div>
 
                     {item.children && (
-                      <div
-                        data-menu
-                        className="invisible absolute top-full left-1/2 z-20 -translate-x-1/2 translate-y-1 pt-3 opacity-0 transition-[opacity,visibility,translate] duration-200 group-focus-within/menu:visible group-focus-within/menu:translate-y-0 group-focus-within/menu:opacity-100 group-hover/menu:visible group-hover/menu:translate-y-0 group-hover/menu:opacity-100"
-                      >
-                        <ul className="min-w-60 rounded-2xl border border-line bg-bg/95 p-2 shadow-2xl shadow-black/30 backdrop-blur-xl">
-                          {item.children.map((child) => {
-                            const here = child.href === currentHref;
-                            return (
-                              <li key={child.id}>
-                                <Link
-                                  href={child.href}
-                                  aria-current={here ? "page" : undefined}
-                                  className={`block rounded-xl px-3.5 py-2.5 text-sm whitespace-nowrap transition-colors duration-200 hover:bg-surface-hover hover:text-text ${
-                                    here ? "text-accent" : "text-muted"
-                                  }`}
-                                >
-                                  {child.label}
-                                </Link>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
+                      <AnimatePresence initial={false}>
+                        {open && (
+                          <motion.ul
+                            id={`nav-${item.id}`}
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                            className="ml-3.5 overflow-hidden border-l border-line"
+                          >
+                            {item.children.map((child) => {
+                              const here = child.href === currentHref;
+                              return (
+                                <li key={child.id}>
+                                  <Link
+                                    href={child.href}
+                                    aria-current={here ? "page" : undefined}
+                                    className={`block py-2 pl-3.5 text-sm transition-colors duration-200 hover:text-text ${
+                                      here ? "text-accent" : "text-muted"
+                                    }`}
+                                  >
+                                    {child.label}
+                                  </Link>
+                                </li>
+                              );
+                            })}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
                     )}
                   </li>
                 );
               })}
+              <li>
+                {resumeLink(
+                  "label block rounded-lg px-3.5 py-2.5 text-faint transition-colors duration-200 hover:text-muted",
+                )}
+              </li>
             </ul>
           </nav>
 
-          <div className="ml-auto flex items-center gap-2">
-            <a
-              href={RESUME}
-              target="_blank"
-              rel="noreferrer noopener"
-              title={t(ui.actions.openResume, locale)}
-              data-xray="<a>"
-              data-xray-code="{CV}"
-              data-xray-align="center"
-              className="label flex h-11 items-center rounded-full border border-line px-3.5 text-muted transition-colors duration-200 hover:border-line-strong hover:text-text"
-            >
-              {t(ui.actions.resume, locale)}
-            </a>
+          <div className="mt-auto flex items-center gap-2 pt-10">
+            <LangToggle locale={locale} paths={paths} />
+            <ThemeToggle locale={locale} />
+          </div>
+        </div>
+
+        <motion.div
+          aria-hidden
+          style={{ scaleY: progress }}
+          className="absolute inset-y-0 right-0 w-px origin-top bg-accent"
+        />
+      </aside>
+
+      <header className="fixed inset-x-0 top-0 z-50 lg:hidden">
+        <div aria-hidden className="bg-bg">
+          <motion.div style={{ scaleX: progress }} className="h-px origin-left bg-accent" />
+        </div>
+
+        <div
+          className={`transition-colors duration-300 ${
+            scrolled
+              ? "border-b border-line bg-bg/75 backdrop-blur-xl"
+              : "border-b border-transparent"
+          }`}
+        >
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-end gap-2 px-5 sm:px-8">
+            {resumeLink(
+              "label flex h-11 items-center rounded-full border border-line px-3.5 text-muted transition-colors duration-200 hover:border-line-strong hover:text-text",
+            )}
             <LangToggle locale={locale} paths={paths} />
             <ThemeToggle locale={locale} />
             <button
@@ -244,27 +279,13 @@ export function Header({
               onClick={() => setMenuOpen(true)}
               aria-label={t(ui.actions.openMenu, locale)}
               aria-expanded={menuOpen}
-              data-xray="<button>"
-              data-xray-code="<List />"
-              data-xray-align="center"
-              className="grid size-11 place-items-center rounded-full border border-line text-muted transition-colors duration-200 hover:border-line-strong hover:text-text md:hidden"
+              className="grid size-11 cursor-pointer place-items-center rounded-full border border-line text-muted transition-colors duration-200 hover:border-line-strong hover:text-text"
             >
               <List size={17} weight="bold" aria-hidden />
             </button>
           </div>
         </div>
-      </div>
-
-      <div aria-hidden className="xray-layer absolute inset-x-0 top-0 -bottom-12 z-10">
-        <div className="absolute inset-x-0 top-0 bottom-12 bg-bg">
-          <div className="xray-grid absolute inset-0" />
-          <div id={HEADER_RIPPLES_ID} className="absolute inset-0 overflow-hidden" />
-        </div>
-        <XrayBoxes boxes={boxes} compact />
-      </div>
-      <div aria-hidden className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-        <div className="xray-ring xray-ring-flat absolute" />
-      </div>
+      </header>
 
       <button
         type="button"
@@ -272,7 +293,7 @@ export function Header({
         aria-label={t(ui.actions.backToTop, locale)}
         aria-hidden={!showTop}
         tabIndex={showTop ? 0 : -1}
-        className={`fixed right-5 bottom-5 grid size-11 cursor-pointer place-items-center rounded-full border border-line bg-bg/75 text-muted backdrop-blur-xl transition-[opacity,translate,color,border-color] duration-300 hover:border-line-strong hover:text-text sm:right-8 sm:bottom-8 ${
+        className={`fixed right-5 bottom-5 z-50 grid size-11 cursor-pointer place-items-center rounded-full border border-line bg-bg/75 text-muted backdrop-blur-xl transition-[opacity,translate,color,border-color] duration-300 hover:border-line-strong hover:text-text sm:right-8 sm:bottom-8 ${
           showTop ? "opacity-100" : "pointer-events-none translate-y-3 opacity-0"
         }`}
       >
@@ -291,7 +312,7 @@ export function Header({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="fixed inset-0 z-50 overflow-y-auto bg-bg/95 backdrop-blur-xl md:hidden"
+            className="fixed inset-0 z-50 overflow-y-auto bg-bg/95 backdrop-blur-xl lg:hidden"
           >
             <div className="flex h-16 items-center justify-end px-5">
               <button
@@ -299,7 +320,7 @@ export function Header({
                 onClick={() => setMenuOpen(false)}
                 aria-label={t(ui.actions.closeMenu, locale)}
                 autoFocus
-                className="grid size-11 place-items-center rounded-full border border-line text-muted"
+                className="grid size-11 cursor-pointer place-items-center rounded-full border border-line text-muted"
               >
                 <X size={17} weight="bold" aria-hidden />
               </button>
@@ -369,6 +390,6 @@ export function Header({
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+    </>
   );
 }
