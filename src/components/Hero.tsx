@@ -191,7 +191,7 @@ export function Hero({ locale }: { locale: Locale }) {
         <motion.h1
           {...rise(0.36)}
           data-xray="<h1>"
-          data-xray-code={'{profile.name} — <span className="text-accent">{t(profile.role)}</span> <span>{t(profile.location)}</span>'}
+          data-xray-code={'{profile.name} —\n<span className="text-accent">{t(profile.role)}</span>\n<span className="text-lead">{t(profile.location)}</span>'}
           className="text-display font-semibold text-balance"
         >
           {profile.name} — <span className="text-accent">{t(profile.role, locale)}</span>{" "}
@@ -204,7 +204,7 @@ export function Hero({ locale }: { locale: Locale }) {
           <a
             href="#projects"
             data-xray={'<a href="#projects">'}
-            data-xray-code="{t(ui.actions.viewWork)} <ArrowRight />"
+            data-xray-code={"{t(ui.actions.viewWork)}\n<ArrowRight size={16} />"}
             className="group inline-flex h-12 items-center gap-2 rounded-full bg-accent px-6 text-sm font-medium text-accent-contrast transition-colors duration-200 hover:bg-accent-hover"
           >
             {t(ui.actions.viewWork, locale)}
@@ -218,7 +218,7 @@ export function Hero({ locale }: { locale: Locale }) {
           <a
             href="#contact"
             data-xray={'<a href="#contact">'}
-            data-xray-code="{t(ui.actions.getInTouch)}"
+            data-xray-code={"{t(ui.actions.getInTouch)}"}
             className="inline-flex h-12 items-center rounded-full border border-line px-6 text-sm font-medium text-text transition-colors duration-200 hover:border-line-strong hover:bg-surface-hover"
           >
             {t(ui.actions.getInTouch, locale)}
@@ -237,7 +237,7 @@ export function Hero({ locale }: { locale: Locale }) {
         {...rise(0.8)}
         href="#about"
         data-xray={'<a href="#about">'}
-        data-xray-code="{t(ui.nav.about)} <ArrowDown />"
+        data-xray-code={"{t(ui.nav.about)}\n<ArrowDown size={14} />"}
         className="absolute right-5 bottom-8 hidden items-center gap-2 text-faint transition-colors duration-200 hover:text-accent sm:right-8 sm:flex"
       >
         <span className="label">{t(ui.nav.about, locale)}</span>

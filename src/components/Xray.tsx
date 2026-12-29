@@ -1,10 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from "react";
 
 export type Ripple = { id: number; x: number; y: number };
 
-type XrayAlign = "start" | "center" | "end";
+type XrayAlign = "start" | "end";
 
 type XrayBox = {
   id: number;
@@ -14,19 +21,20 @@ type XrayBox = {
   y: number;
   w: number;
   h: number;
+  hostH: number;
   align: XrayAlign;
-  low: boolean;
 };
 
-const ALIGN: Record<XrayAlign, { chip: string; code: string }> = {
-  start: { chip: "left-0", code: "" },
-  center: { chip: "left-1/2 -translate-x-1/2", code: "justify-center" },
-  end: { chip: "right-0", code: "justify-end" },
-};
+const TOKENS = /(\{[^}]*\}|<\/?[A-Za-z][^>]*>)/g;
 
-function Code({ source }: { source: string }) {
+function closingTag(tag: string) {
+  const name = /^<\s*([A-Za-z][\w.]*)/.exec(tag)?.[1];
+  return name ? `</${name}>` : "";
+}
+
+function Line({ source }: { source: string }) {
   return source
-    .split(/(\{[^}]*\}|<[^>]+>)/g)
+    .split(TOKENS)
     .filter(Boolean)
     .map((part, index) => (
       <span
@@ -83,8 +91,8 @@ export function useXrayBoxes(host: RefObject<HTMLElement | null>) {
               y: Math.round(box.top - origin.top),
               w: Math.round(box.width),
               h: Math.round(box.height),
+              hostH: Math.round(origin.height),
               align: (el.dataset.xrayAlign as XrayAlign | undefined) ?? auto,
-              low: box.bottom - origin.top + 20 > origin.height,
             };
           })
           .filter((box) => box.w > 0 && box.h > 0),
@@ -105,60 +113,87 @@ export function useXrayBoxes(host: RefObject<HTMLElement | null>) {
   return { boxes, measure };
 }
 
-export function XrayBoxes({ boxes }: { boxes: XrayBox[] }) {
-  return boxes.map((box, index) => {
-    const previous = boxes[index - 1];
-    const top = previous ? previous.y + previous.h : 0;
-    const gap = box.y - top;
-    const lineX = box.x - 12;
-    const reach = previous ? lineX - (previous.x + previous.w) : 0;
-    const align = ALIGN[box.align];
-    const size = (
-      <span className="tnum font-mono text-[10px] leading-none text-faint">
-        {box.w}×{box.h}
-      </span>
-    );
-    return (
-      <div key={box.id}>
-        {previous && gap >= 8 && (
-          <>
-            {reach > 0 && (
-              <div
-                className="absolute h-px border-t border-dashed border-accent/40"
-                style={{ left: previous.x + previous.w, top, width: reach }}
-              />
-            )}
-            <div className="absolute w-px bg-accent/50" style={{ left: lineX, top, height: gap }}>
-              <span
-                className={`tnum absolute top-1/2 -translate-y-1/2 font-mono text-[10px] text-accent ${box.align === "end" ? "right-2" : "left-2"}`}
-              >
-                {gap}px
-              </span>
-            </div>
-          </>
-        )}
-        <div
-          className="absolute rounded-sm border border-dashed border-accent/60"
-          style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
-        >
-          <div className={`absolute bottom-full mb-1 flex items-center gap-2 ${align.chip}`}>
-            {box.low && size}
-            <span className="rounded-sm bg-accent px-1.5 py-0.5 font-mono text-[10px] leading-none whitespace-nowrap text-accent-contrast">
-              {box.tag}
+const LINE_HEIGHT = 18;
+const PADDING = 8;
+
+function XrayBlock({
+  box,
+  previous,
+  columnX,
+}: {
+  box: XrayBox;
+  previous?: XrayBox;
+  columnX: number;
+}) {
+  const code = useRef<HTMLElement>(null);
+  const [size, setSize] = useState({ w: box.w, h: box.h });
+
+  useLayoutEffect(() => {
+    const el = code.current;
+    if (!el) return;
+    setSize({ w: Math.ceil(el.scrollWidth), h: Math.ceil(el.scrollHeight) });
+  }, [box]);
+
+  const top = previous ? previous.y + previous.h : 0;
+  const gap = box.y - top;
+  const end = box.align === "end";
+  const children = box.code.split("\n").filter(Boolean);
+  const up = box.y + (children.length + 2) * LINE_HEIGHT + PADDING > box.hostH;
+
+  const width = Math.max(box.w, size.w);
+  const height = Math.max(box.h, size.h);
+  const left = end ? box.x + box.w - width : box.x;
+  const frameTop = up ? box.y + box.h - height : box.y;
+
+  const reach = left - columnX;
+
+  return (
+    <div>
+      {previous && gap >= 8 && (
+        <>
+          <div
+            className="absolute w-px bg-accent/50"
+            style={{ left: columnX, top, height: Math.max(0, frameTop - top) }}
+          >
+            <span className="tnum absolute top-1/2 right-2 -translate-y-1/2 font-mono text-[11px] text-accent">
+              {gap}px
             </span>
           </div>
-          <code
-            className={`h-full px-2 font-mono text-[10px] ${
-              box.h < 28 || box.w < 100
-                ? `flex items-center leading-none whitespace-nowrap ${align.code}`
-                : "block overflow-hidden py-1.5 leading-relaxed break-all"
-            }`}
-          >
-            <Code source={box.code} />
-          </code>
-          {!box.low && <div className="absolute top-full right-0 mt-1 flex">{size}</div>}
-        </div>
-      </div>
-    );
-  });
+          {reach > 16 && (
+            <div
+              className="absolute h-px bg-accent/50"
+              style={{ left: columnX, top: frameTop, width: reach - 8 }}
+            />
+          )}
+        </>
+      )}
+
+      <div
+        className="absolute rounded-sm border border-dashed border-accent/60"
+        style={{ left, top: frameTop, width, height }}
+      />
+
+      <code
+        ref={code}
+        className="absolute inline-block px-2 py-1 font-mono text-[11px] leading-relaxed whitespace-pre"
+        style={{ left, top: frameTop }}
+      >
+        <span className="block text-accent">{box.tag}</span>
+        {children.map((line, key) => (
+          <span key={key} className="block pl-4">
+            <Line source={line} />
+          </span>
+        ))}
+        <span className="block text-accent">{closingTag(box.tag)}</span>
+      </code>
+    </div>
+  );
+}
+
+export function XrayBoxes({ boxes }: { boxes: XrayBox[] }) {
+  const columnX = Math.min(...boxes.map((box) => box.x)) - 12;
+
+  return boxes.map((box, index) => (
+    <XrayBlock key={box.id} box={box} previous={boxes[index - 1]} columnX={columnX} />
+  ));
 }

@@ -236,7 +236,7 @@ export function Header({
               })}
               <li>
                 {resumeLink(
-                  "label block rounded-lg px-3.5 py-2.5 text-faint transition-colors duration-200 hover:text-muted",
+                  "label block rounded-lg px-3.5 py-2.5 text-accent transition-colors duration-200 hover:text-accent-hover",
                 )}
               </li>
             </ul>
