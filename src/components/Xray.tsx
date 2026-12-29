@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -21,9 +22,13 @@ type XrayBox = {
   y: number;
   w: number;
   h: number;
+  rawY: number;
+  rawBottom: number;
   hostH: number;
   align: XrayAlign;
 };
+
+type Frame = { left: number; top: number; width: number; height: number };
 
 const TOKENS = /(\{[^}]*\}|<\/?[A-Za-z][^>]*>)/g;
 
@@ -91,6 +96,8 @@ export function useXrayBoxes(host: RefObject<HTMLElement | null>) {
               y: Math.round(box.top - origin.top),
               w: Math.round(box.width),
               h: Math.round(box.height),
+              rawY: box.top - origin.top,
+              rawBottom: box.bottom - origin.top,
               hostH: Math.round(origin.height),
               align: (el.dataset.xrayAlign as XrayAlign | undefined) ?? auto,
             };
@@ -116,44 +123,53 @@ export function useXrayBoxes(host: RefObject<HTMLElement | null>) {
 const LINE_HEIGHT = 18;
 const PADDING = 8;
 
+const lines = (box: XrayBox) => box.code.split("\n").filter(Boolean);
+
+function frameOf(box: XrayBox, size?: { w: number; h: number }): Frame {
+  const width = Math.max(box.w, size?.w ?? box.w);
+  const height = Math.max(box.h, size?.h ?? box.h);
+  const up = box.y + (lines(box).length + 2) * LINE_HEIGHT + PADDING > box.hostH;
+
+  return {
+    width,
+    height,
+    left: box.align === "end" ? box.x + box.w - width : box.x,
+    top: up ? box.y + box.h - height : box.y,
+  };
+}
+
 function XrayBlock({
   box,
-  previous,
+  frame,
+  lineTop,
+  gap,
   columnX,
+  onMeasure,
 }: {
   box: XrayBox;
-  previous?: XrayBox;
+  frame: Frame;
+  lineTop?: number;
+  gap: number;
   columnX: number;
+  onMeasure: (id: number, size: { w: number; h: number }) => void;
 }) {
   const code = useRef<HTMLElement>(null);
-  const [size, setSize] = useState({ w: box.w, h: box.h });
 
   useLayoutEffect(() => {
     const el = code.current;
     if (!el) return;
-    setSize({ w: Math.ceil(el.scrollWidth), h: Math.ceil(el.scrollHeight) });
-  }, [box]);
+    onMeasure(box.id, { w: Math.ceil(el.scrollWidth), h: Math.ceil(el.scrollHeight) });
+  }, [box, onMeasure]);
 
-  const top = previous ? previous.y + previous.h : 0;
-  const gap = box.y - top;
-  const end = box.align === "end";
-  const children = box.code.split("\n").filter(Boolean);
-  const up = box.y + (children.length + 2) * LINE_HEIGHT + PADDING > box.hostH;
-
-  const width = Math.max(box.w, size.w);
-  const height = Math.max(box.h, size.h);
-  const left = end ? box.x + box.w - width : box.x;
-  const frameTop = up ? box.y + box.h - height : box.y;
-
-  const reach = left - columnX;
+  const reach = frame.left - columnX;
 
   return (
     <div>
-      {previous && gap >= 8 && (
+      {lineTop !== undefined && gap >= 8 && (
         <>
           <div
             className="absolute w-px bg-accent/50"
-            style={{ left: columnX, top, height: Math.max(0, frameTop - top) }}
+            style={{ left: columnX, top: lineTop, height: Math.max(0, frame.top - lineTop) }}
           >
             <span className="tnum absolute top-1/2 right-2 -translate-y-1/2 font-mono text-[11px] text-accent">
               {gap}px
@@ -162,7 +178,7 @@ function XrayBlock({
           {reach > 16 && (
             <div
               className="absolute h-px bg-accent/50"
-              style={{ left: columnX, top: frameTop, width: reach - 8 }}
+              style={{ left: columnX, top: frame.top, width: reach - 8 }}
             />
           )}
         </>
@@ -170,16 +186,16 @@ function XrayBlock({
 
       <div
         className="absolute rounded-sm border border-dashed border-accent/60"
-        style={{ left, top: frameTop, width, height }}
+        style={{ left: frame.left, top: frame.top, width: frame.width, height: frame.height }}
       />
 
       <code
         ref={code}
         className="absolute inline-block px-2 py-1 font-mono text-[11px] leading-relaxed whitespace-pre"
-        style={{ left, top: frameTop }}
+        style={{ left: frame.left, top: frame.top }}
       >
         <span className="block text-accent">{box.tag}</span>
-        {children.map((line, key) => (
+        {lines(box).map((line, key) => (
           <span key={key} className="block pl-4">
             <Line source={line} />
           </span>
@@ -191,9 +207,37 @@ function XrayBlock({
 }
 
 export function XrayBoxes({ boxes }: { boxes: XrayBox[] }) {
-  const columnX = Math.min(...boxes.map((box) => box.x)) - 12;
+  const [sizes, setSizes] = useState<Record<number, { w: number; h: number }>>({});
 
-  return boxes.map((box, index) => (
-    <XrayBlock key={box.id} box={box} previous={boxes[index - 1]} columnX={columnX} />
-  ));
+  const onMeasure = useCallback((id: number, size: { w: number; h: number }) => {
+    setSizes((current) =>
+      current[id]?.w === size.w && current[id]?.h === size.h ? current : { ...current, [id]: size },
+    );
+  }, []);
+
+  const columnX = Math.min(...boxes.map((box) => box.x)) - 12;
+  const frames = boxes.map((box) => frameOf(box, sizes[box.id]));
+
+  return boxes.map((box, index) => {
+    const above = frames.slice(0, index).map((frame, key) => ({ frame, box: boxes[key] }));
+    const anchor = above.reduce<(typeof above)[number] | undefined>(
+      (lowest, item) =>
+        !lowest || item.frame.top + item.frame.height > lowest.frame.top + lowest.frame.height
+          ? item
+          : lowest,
+      undefined,
+    );
+
+    return (
+      <XrayBlock
+        key={box.id}
+        box={box}
+        frame={frames[index]}
+        lineTop={anchor && anchor.frame.top + anchor.frame.height}
+        gap={anchor ? Math.round(box.rawY - anchor.box.rawBottom) : 0}
+        columnX={columnX}
+        onMeasure={onMeasure}
+      />
+    );
+  });
 }
