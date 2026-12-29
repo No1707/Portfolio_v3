@@ -98,8 +98,8 @@ export const ui = {
 
   footer: {
     builtWith: {
-      en: "Designed and built with Next.js, Tailwind CSS and Motion.",
-      fr: "Conçu et développé avec Next.js, Tailwind CSS et Motion.",
+      en: "Designed and built with Nuxt and Tailwind CSS.",
+      fr: "Conçu et développé avec Nuxt et Tailwind CSS.",
     },
     rights: { en: "All rights reserved.", fr: "Tous droits réservés." },
   },

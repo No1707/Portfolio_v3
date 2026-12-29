@@ -14,8 +14,8 @@ export default defineNuxtConfig({
     ],
   },
   runtimeConfig: {
-    resendApiKey: "",
-    resendFrom: "",
+    resendApiKey: process.env.RESEND_API_KEY ?? "",
+    resendFrom: process.env.RESEND_FROM ?? "",
   },
   routeRules: {
     "/fr/developpeur-vue-js-freelance-paris": {
