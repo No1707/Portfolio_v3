@@ -5,6 +5,11 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   modules: ["motion-v/nuxt", "@nuxtjs/color-mode", "@nuxt/image", "@nuxt/fonts"],
   css: ["~/assets/css/main.css"],
+  app: {
+    head: {
+      link: [{ rel: "icon", type: "image/svg+xml", href: "/icon.svg" }],
+    },
+  },
   vite: { plugins: [tailwindcss()] },
   colorMode: { classSuffix: "", preference: "dark", fallback: "dark" },
   fonts: {
